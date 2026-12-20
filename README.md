@@ -53,6 +53,10 @@ MQTT-Broker. Die App spricht direkt die lokale **HTTP-API** der Uhr (`/api/v1/�
 - 🧩 **Schnellkacheln** in der Statusleiste: Anzeige an/aus, Favorit, nächste App
 - 📤 **Teilen an die Uhr:** in jeder App Text teilen → „Awtrix NG“
 - 🔔 **Handy-Benachrichtigungen weiterleiten** (pro App wählbar, optional ohne Nachrichtentext)
+- ❤️ **Gesundheitswerte aus Health Connect:** Blutzucker (mg/dl oder mmol/l, farbig nach
+  Zielbereich), Puls, Ruhepuls, Schritte, Kalorien, Gewicht, Blutdruck, SpO₂, Temperatur,
+  Schlaf – frei auswählbar, jeder Wert als eigene App auf der Uhr, alle 5–60 min auch im
+  Hintergrund (Werte gehen nur übers WLAN an die Uhr)
 - ⏰ **Zeitpläne:** z. B. nachts dunkler, morgens Text – ausgeführt vom Handy, solange es im WLAN ist
 
 ### App selbst
@@ -110,6 +114,7 @@ im lokalen Netz und mit GitHub bzw. LaMetric (Icons, Firmware).
 
 ## ✅ Voraussetzungen
 - Uhr mit **AWTRIX-NG-Firmware** (nicht AWTRIX 3)
+- **Android 8** oder neuer
 - Handy + Uhr im **gleichen lokalen Netzwerk**
 - HTTP-API der Uhr erreichbar (Standard: Port 80)
 
