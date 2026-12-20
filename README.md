@@ -31,7 +31,9 @@ MQTT-Broker. Die App spricht direkt die lokale **HTTP-API** der Uhr (`/api/v1/�
 ### Apps & Kreatives
 - ◀ ▶ **Apps** blättern, **aktivieren/deaktivieren, sortieren (ziehen), löschen**
 - 🧩 **Eigene App bauen:** dauerhafte App mit Text, Icon, Farbe, Regenbogen, Dauer, Tempo
-- 🎨 **Pixel-Editor:** direkt auf der 8×32-Matrix malen und als App speichern oder kurz anzeigen
+- 🎨 **Pixel-Editor:** direkt auf der 8×32-Matrix malen und als App speichern oder kurz anzeigen;
+  im **Icon-Modus (8×8)** mehrere Frames zeichnen und als **animiertes GIF-Icon** hochladen
+- 📷 **Foto → Icon:** Bild aus der Galerie zuschneiden, auf 8×8 verkleinern und hochladen
 - 🖼️ **Icons:** gespeicherte Icons mit **Vorschau** ansehen und **auf der Uhr anzeigen**,
   **LaMetric-Galerie direkt in der App durchsuchen** und per Tipp auf die Uhr laden
   (PNG wird automatisch zu GIF gewandelt), Speicherbelegung
@@ -41,6 +43,17 @@ MQTT-Broker. Die App spricht direkt die lokale **HTTP-API** der Uhr (`/api/v1/�
 - 🛠️ **System-/Hardware-Konfiguration** (WLAN, MQTT, Zeit, Panel, GPIO … inkl. Passwörter)
 - 💾 **Backup & Wiederherstellen** (alle Einstellungen + System als JSON)
 - 🔄 **Neustart / Werksreset**
+- ⬆️ **Firmware-Update:** zeigt die Version der Uhr und das neueste AWTRIX-NG-Release, lädt das
+  passende Image (`.bin`/`.awup`) und installiert es per `POST /update`
+
+### Mehrere Uhren & Android-Extras
+- 🟢 **Status-Übersicht** auf der Startseite: online/offline, WLAN-Signal, Laufzeit, Firmware
+- 🎛️ **Alle Uhren gleichzeitig:** an/aus, Helligkeit, Moodlight, Text, Favoriten
+- 🏠 **Home-Screen-Widget:** Anzeige an/aus, Helligkeit −/+, nächste App, zwei Favoriten
+- 🧩 **Schnellkacheln** in der Statusleiste: Anzeige an/aus, Favorit, nächste App
+- 📤 **Teilen an die Uhr:** in jeder App Text teilen → „Awtrix NG“
+- 🔔 **Handy-Benachrichtigungen weiterleiten** (pro App wählbar, optional ohne Nachrichtentext)
+- ⏰ **Zeitpläne:** z. B. nachts dunkler, morgens Text – ausgeführt vom Handy, solange es im WLAN ist
 
 ### App selbst
 - 🌗 **Hell-/Dunkel-/Systemdesign**, responsive (Handy & Tablet)
@@ -89,7 +102,9 @@ Unter [**Releases**](../../releases/latest) die `app-release.apk` laden, auf dem
 ---
 
 ## 🧱 Technik
-- **Flutter** (Dart); Abhängigkeiten: `http`, `shared_preferences`, `url_launcher`
+- **Flutter** (Dart); Abhängigkeiten: `http`, `image`, `image_picker`, `shared_preferences`, `url_launcher`;
+  nativer Android-Teil (Widget, Kacheln, Teilen, Weiterleitung, Zeitpläne) in Kotlin unter
+  [`android_overrides/`](android_overrides)
 - Discovery: `dart:io` `RawDatagramSocket` (UDP-Broadcast an `:4210`, Antwort auf `:4211`)
 - Der komplette App-Code liegt in [`lib/`](lib); das Android-Projektgerüst wird im
   CI-Build per `flutter create` erzeugt (siehe [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)).
