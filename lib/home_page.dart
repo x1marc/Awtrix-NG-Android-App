@@ -1,8 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import 'all_clocks_page.dart';
+import 'extras_page.dart';
+import 'forward_page.dart';
+import 'schedules_page.dart';
 
 import 'api.dart';
 import 'device_shell.dart';
 import 'l10n.dart';
+import 'native.dart';
 import 'main.dart' show LanguageButton, ThemeToggleButton;
 import 'support.dart';
 import 'theme.dart';
@@ -32,10 +40,14 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _load() async {
     _devices = await DeviceStore.load();
+    syncNativeConfig(); // native Teile (Widget, Zeitpläne …) aktuell halten
     if (mounted) setState(() {});
   }
 
-  Future<void> _persist() => DeviceStore.save(_devices);
+  Future<void> _persist() async {
+    await DeviceStore.save(_devices);
+    await syncNativeConfig();
+  }
 
   Future<void> _discover() async {
     setState(() => _scanning = true);
@@ -288,8 +300,54 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
               children: [
                 _Hero(count: _devices.length),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(children: [
+                    _QuickTile(
+                      icon: Icons.select_all,
+                      label: tr('all_title'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                AllClocksPage(devices: _devices)),
+                      ),
+                    ),
+                    _QuickTile(
+                      icon: Icons.notifications_active_outlined,
+                      label: tr('fwd_title'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                ForwardPage(devices: _devices)),
+                      ),
+                    ),
+                    _QuickTile(
+                      icon: Icons.event_repeat,
+                      label: tr('sch_title'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                SchedulesPage(devices: _devices)),
+                      ),
+                    ),
+                    _QuickTile(
+                      icon: Icons.widgets_outlined,
+                      label: tr('ext_title'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                ExtrasPage(devices: _devices)),
+                      ),
+                    ),
+                  ]),
+                ),
                 for (var i = 0; i < _devices.length; i++)
                   _DeviceCard(
+                    key: ValueKey(_devices[i].host),
                     device: _devices[i],
                     onOpen: () => Navigator.push(
                       context,
@@ -402,13 +460,14 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Karte für eine Uhr in der Liste.
-class _DeviceCard extends StatelessWidget {
+/// Karte für eine Uhr in der Liste, mit Live-Status (online, WLAN, Laufzeit).
+class _DeviceCard extends StatefulWidget {
   final AwtrixDevice device;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   const _DeviceCard({
+    super.key,
     required this.device,
     required this.onOpen,
     required this.onEdit,
@@ -416,18 +475,102 @@ class _DeviceCard extends StatelessWidget {
   });
 
   @override
+  State<_DeviceCard> createState() => _DeviceCardState();
+}
+
+class _DeviceCardState extends State<_DeviceCard> {
+  Map<String, dynamic>? _st; // null = offline
+  bool _loaded = false;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll();
+    _t = Timer.periodic(const Duration(seconds: 20), (_) => _poll());
+  }
+
+  @override
+  void didUpdateWidget(_DeviceCard old) {
+    super.didUpdateWidget(old);
+    if (old.device.host != widget.device.host) _poll();
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _poll() async {
+    final d = await AwtrixApi(widget.device).getDeviceQuick();
+    if (mounted) {
+      setState(() {
+        _st = d;
+        _loaded = true;
+      });
+    }
+  }
+
+  static String _uptime(num s) {
+    final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60;
+    if (d > 0) return '${d}d ${h}h';
+    if (h > 0) return '${h}h ${m}m';
+    return '${m}m';
+  }
+
+  static IconData _wifiIcon(num rssi) => rssi >= -60
+      ? Icons.signal_wifi_4_bar
+      : rssi >= -70
+          ? Icons.network_wifi_3_bar
+          : rssi >= -80
+              ? Icons.network_wifi_2_bar
+              : Icons.network_wifi_1_bar;
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final device = widget.device;
     final host =
         '${device.host}${device.port == 80 ? '' : ':${device.port}'}';
+    final online = _st != null;
+    final authErr = _st?['_auth'] == true;
+    final dot = !_loaded
+        ? cs.outline
+        : authErr
+            ? AppColors.amber
+            : online
+                ? const Color(0xFF22C55E)
+                : cs.error;
+    final rssi = _st?['wifiRssi'];
+    final up = _st?['uptimeSeconds'];
+    final ver = _st?['version'];
+    final power = _st?['matrixPower'];
+    final small = TextStyle(color: cs.onSurfaceVariant, fontSize: 12);
+
     return Card(
       child: InkWell(
-        onTap: onOpen,
+        onTap: widget.onOpen,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
           child: Row(
             children: [
-              const GradientIcon(Icons.watch, size: 46),
+              Stack(clipBehavior: Clip.none, children: [
+                const GradientIcon(Icons.watch, size: 46),
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: dot,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: cs.surface, width: 2.5),
+                    ),
+                  ),
+                ),
+              ]),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -455,12 +598,47 @@ class _DeviceCard extends StatelessWidget {
                             size: 14, color: cs.onSurfaceVariant),
                       ],
                     ]),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (!_loaded)
+                          Text(tr('st_checking'), style: small)
+                        else if (authErr)
+                          Text(tr('st_auth'), style: small)
+                        else if (!online)
+                          Text(tr('st_offline'),
+                              style: small.copyWith(color: cs.error))
+                        else ...[
+                          if (rssi is num)
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(_wifiIcon(rssi),
+                                  size: 13, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 3),
+                              Text('$rssi dBm', style: small),
+                            ]),
+                          if (up is num)
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Icon(Icons.schedule,
+                                  size: 13, color: cs.onSurfaceVariant),
+                              const SizedBox(width: 3),
+                              Text(_uptime(up), style: small),
+                            ]),
+                          if (ver != null) Text('v$ver', style: small),
+                          if (power == false)
+                            Text(tr('st_display_off'), style: small),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
               PopupMenuButton<int>(
                 icon: Icon(Icons.more_vert, color: cs.onSurfaceVariant),
-                onSelected: (v) => v == 0 ? onEdit() : onDelete(),
+                onSelected: (v) =>
+                    v == 0 ? widget.onEdit() : widget.onDelete(),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 0,
@@ -484,6 +662,39 @@ class _DeviceCard extends StatelessWidget {
               Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
               const SizedBox(width: 6),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Schnellzugriff-Kachel unter dem Kopfbereich.
+class _QuickTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _QuickTile(
+      {required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(children: [
+              GradientIcon(icon, size: 34),
+              const SizedBox(height: 8),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600)),
+            ]),
           ),
         ),
       ),

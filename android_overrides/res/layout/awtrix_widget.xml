@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_bg"
+    android:padding="10dp">
+
+    <TextView
+        android:id="@+id/w_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:text="Awtrix NG"
+        android:textColor="#FFFFFFFF"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <ImageView android:id="@+id/w_power" android:layout_width="0dp" android:layout_height="42dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:padding="9dp"
+            android:background="@drawable/widget_btn" android:src="@drawable/ic_w_power"
+            android:contentDescription="Power" />
+        <ImageView android:id="@+id/w_minus" android:layout_width="0dp" android:layout_height="42dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:padding="9dp"
+            android:background="@drawable/widget_btn" android:src="@drawable/ic_w_dim"
+            android:contentDescription="Brightness down" />
+        <ImageView android:id="@+id/w_plus" android:layout_width="0dp" android:layout_height="42dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:padding="9dp"
+            android:background="@drawable/widget_btn" android:src="@drawable/ic_w_bright"
+            android:contentDescription="Brightness up" />
+        <ImageView android:id="@+id/w_next" android:layout_width="0dp" android:layout_height="42dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:padding="9dp"
+            android:background="@drawable/widget_btn" android:src="@drawable/ic_w_next"
+            android:contentDescription="Next app" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <TextView android:id="@+id/w_fav1" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:gravity="center"
+            android:paddingStart="6dp" android:paddingEnd="6dp"
+            android:background="@drawable/widget_btn" android:textColor="#FFFFFFFF"
+            android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+            android:visibility="gone" />
+        <TextView android:id="@+id/w_fav2" android:layout_width="0dp" android:layout_height="36dp"
+            android:layout_weight="1" android:layout_margin="3dp" android:gravity="center"
+            android:paddingStart="6dp" android:paddingEnd="6dp"
+            android:background="@drawable/widget_btn" android:textColor="#FFFFFFFF"
+            android:textSize="13sp" android:maxLines="1" android:ellipsize="end"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

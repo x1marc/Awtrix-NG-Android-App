@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'backup.dart';
+import 'firmware_page.dart';
 import 'l10n.dart';
 import 'settings_catalog.dart' show prettifyKey;
 import 'widgets.dart';
@@ -498,6 +499,20 @@ class _SystemPageState extends State<SystemPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.system_update_alt),
+                title: Text(tr('fw_title'),
+                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(tr('fw_tile_sub')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => FirmwarePage(device: widget.device)),
+                ),
+              ),
+            ),
             Card(
               margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
               color: Theme.of(context).colorScheme.errorContainer,

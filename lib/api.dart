@@ -257,6 +257,39 @@ class AwtrixApi {
     return d is Map ? d.cast<String, dynamic>() : {};
   }
 
+  /// Kurzer Status für die Übersicht (null = offline). Schlüssel laut Doku:
+  /// version, wifiRssi, uptimeSeconds, matrixPower, brightness, updateImage …
+  Future<Map<String, dynamic>?> getDeviceQuick() async {
+    try {
+      final auth = device.authHeader;
+      final r = await http
+          .get(_u('/device'),
+              headers: auth == null ? null : {'Authorization': auth})
+          .timeout(const Duration(seconds: 3));
+      if (r.statusCode == 200) {
+        final d = _json(r);
+        if (d is Map) return d.cast<String, dynamic>();
+        return {};
+      }
+      if (r.statusCode == 401) return {'_auth': true};
+    } catch (_) {}
+    return null;
+  }
+
+  /// Firmware hochladen (POST /update, Multipart-Feld `firmware`).
+  /// .bin für ESP32/S3, .awup für TC002.
+  Future<http.Response> uploadFirmware(String filename, List<int> bytes) async {
+    final req =
+        http.MultipartRequest('POST', Uri.parse('${device.base}/update'));
+    final auth = device.authHeader;
+    if (auth != null) req.headers['Authorization'] = auth;
+    req.files.add(http.MultipartFile.fromBytes('firmware', bytes,
+        filename: filename,
+        contentType: MediaType('application', 'octet-stream')));
+    final s = await req.send().timeout(const Duration(minutes: 4));
+    return http.Response.fromStream(s);
+  }
+
   // --- Dateien / Icons ---
   Future<Map<String, dynamic>> getFiles(String dir) async {
     final d = _json(await _send('GET', '/files?dir=$dir'));

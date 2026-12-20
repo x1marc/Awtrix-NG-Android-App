@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'native.dart';
+
 /// Persistente Favoriten: Moodlight-Farben (Hex) und Benachrichtigungs-Vorlagen.
 class FavStore {
   static const _moodKey = 'fav_moodlight';
@@ -45,6 +47,7 @@ class FavStore {
   static Future<void> setNotifyPresets(List<Map<String, dynamic>> list) async {
     final p = await SharedPreferences.getInstance();
     await p.setStringList(_notifyKey, list.map(jsonEncode).toList());
+    await syncNativeConfig(); // Widget/Kachel-Favoriten aktualisieren
   }
 
   static Future<List<Map<String, dynamic>>> addNotifyPreset(
@@ -64,4 +67,36 @@ class FavStore {
     await setNotifyPresets(list);
     return list;
   }
+}
+
+/// Baut aus einer gespeicherten Vorlage (UI-Zustand der Benachrichtigungs-
+/// Seite) den API-Body für POST /notifications.
+Map<String, dynamic> presetToBody(Map<String, dynamic> p) {
+  String s(String k) => (p[k] ?? '').toString().trim();
+  double n(String k, double d) => (p[k] as num?)?.toDouble() ?? d;
+  final duration = n('duration', 0);
+  final progress = n('progress', -1);
+  final scroll = n('scroll', 100);
+  final b = <String, dynamic>{
+    'text': (p['text'] ?? '').toString(),
+    'stack': p['stack'] != false,
+    if (s('icon').isNotEmpty) 'icon': s('icon'),
+    if (duration > 0) 'durationMs': (duration * 1000).round(),
+    if (p['hold'] == true) 'hold': true,
+    if (p['wakeup'] == true) 'wakeup': true,
+    if (p['blink'] == true) 'textBlinkMs': 800,
+    if (p['fade'] == true) 'textFadeMs': 800,
+    if (progress >= 0) 'progress': progress.round(),
+    if (s('sound').isNotEmpty) 'soundRtttl': s('sound'),
+  };
+  if (p['rainbow'] == true) {
+    b['textColor'] = 'palette';
+    b['palette'] = 'rainbow';
+    b['paletteBlend'] = true;
+  } else if (p['color'] is List && (p['color'] as List).length == 3) {
+    b['textColor'] =
+        (p['color'] as List).map((e) => (e as num).toInt()).toList();
+  }
+  if (scroll != 100) b['scroll'] = {'speed': scroll.round()};
+  return b;
 }

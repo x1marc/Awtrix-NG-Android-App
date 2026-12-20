@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
+import 'image_icon_page.dart';
 import 'l10n.dart';
+import 'pixel_editor_page.dart';
 import 'lametric_browser_page.dart';
 import 'widgets.dart';
 
@@ -218,6 +220,45 @@ class _IconsPageState extends State<IconsPage> {
                 ],
               ),
             ),
+          SectionCard(
+            title: tr('own_icons'),
+            icon: Icons.brush_outlined,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) =>
+                                ImageIconPage(device: widget.device)),
+                      );
+                      _load();
+                    },
+                    icon: const Icon(Icons.photo, size: 18),
+                    label: Text(tr('imgicon_from_photo')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => PixelEditorPage(
+                                device: widget.device, iconMode: true)),
+                      );
+                      _load();
+                    },
+                    icon: const Icon(Icons.gif_box_outlined, size: 18),
+                    label: Text(tr('pe_draw_gif')),
+                  ),
+                ),
+              ]),
+            ],
+          ),
           SectionCard(
             title: tr('lametric_load'),
             icon: Icons.download,

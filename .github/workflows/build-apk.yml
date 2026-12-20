@@ -40,30 +40,21 @@ jobs:
           echo "const String kAppVersion = '3.1.${{ github.run_number }}';" >> lib/version.dart
           cat lib/version.dart
 
-      - name: Manifest anpassen (App-Name + INTERNET + https-queries)
-        run: |
-          M=android/app/src/main/AndroidManifest.xml
-          # App-Name auf dem Handy (Launcher-Label)
-          sed -i -E 's#android:label="[^"]*"#android:label="Awtrix NG App"#' "$M"
-          grep -q 'android.permission.INTERNET' "$M" || \
-            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$M"
-          grep -q '<queries>' "$M" || \
-            sed -i 's#<application#<queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n    <application#' "$M"
-          echo "----- AndroidManifest.xml -----"
-          cat "$M"
+      - name: Manifest anpassen (Name, Rechte, Widget, Kacheln, Teilen, Weiterleitung, Zeitplaene)
+        run: python3 android_overrides/patch_manifest.py android/app/src/main/AndroidManifest.xml
 
-      - name: MainActivity ersetzen (MIUI-Autofill-Grau aus)
+      - name: Native Kotlin-Dateien + Ressourcen kopieren
         run: |
           FOUND=$(find android/app/src/main/kotlin -name MainActivity.kt | head -1)
-          if [ -n "$FOUND" ]; then
-            cp android_overrides/MainActivity.kt "$FOUND"
-            echo "ersetzt: $FOUND"
-          else
-            DEST=android/app/src/main/kotlin/com/x1marc/awtrix_ng_remote/MainActivity.kt
-            mkdir -p "$(dirname "$DEST")"
-            cp android_overrides/MainActivity.kt "$DEST"
-            echo "neu: $DEST"
+          if [ -z "$FOUND" ]; then
+            FOUND=android/app/src/main/kotlin/com/x1marc/awtrix_ng_remote/MainActivity.kt
+            mkdir -p "$(dirname "$FOUND")"
           fi
+          DIR=$(dirname "$FOUND")
+          cp android_overrides/MainActivity.kt "$FOUND"
+          cp android_overrides/kotlin/*.kt "$DIR/"
+          cp -r android_overrides/res/. android/app/src/main/res/
+          ls -la "$DIR"
 
       - name: Abhaengigkeiten holen
         run: flutter pub get

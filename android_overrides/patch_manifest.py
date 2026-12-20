@@ -1,0 +1,99 @@
+"""Ergänzt das von `flutter create` erzeugte AndroidManifest.xml (CI-Schritt).
+
+App-Name, Berechtigungen, <queries>, Widget, Schnellkacheln, Teilen-Ziel,
+Benachrichtigungs-Listener und Zeitplan-Empfänger.
+"""
+import re
+import sys
+
+path = sys.argv[1]
+m = open(path, encoding="utf-8").read()
+
+# App-Name auf dem Handy
+m = re.sub(r'android:label="[^"]*"', 'android:label="Awtrix NG App"', m, count=1)
+
+perms = [
+    '<uses-permission android:name="android.permission.INTERNET"/>',
+    '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
+    '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>',
+    '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+]
+add = "".join(f"    {p}\n" for p in perms if p.split('"')[1] not in m)
+
+queries = """    <queries>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+    </queries>
+"""
+if "<queries>" in m:
+    # vorhandenes (von Flutter erzeugtes) <queries> ergänzen
+    m = m.replace(
+        "<queries>",
+        '<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
+        '\n        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>',
+        1,
+    )
+    queries = ""
+
+m = m.replace("<application", add + queries + "    <application", 1)
+
+components = """
+        <!-- Home-Screen-Widget -->
+        <receiver android:name=".AwtrixWidget" android:exported="true" android:label="Awtrix NG">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/awtrix_widget_info"/>
+        </receiver>
+
+        <!-- Schnellkacheln -->
+        <service android:name=".PowerTileService" android:exported="true"
+            android:label="Awtrix" android:icon="@drawable/ic_tile_power"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+        <service android:name=".FavTileService" android:exported="true"
+            android:label="Awtrix ★" android:icon="@drawable/ic_tile_star"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+        <service android:name=".NextTileService" android:exported="true"
+            android:label="Awtrix ▶" android:icon="@drawable/ic_tile_next"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
+
+        <!-- Teilen an die Uhr -->
+        <activity android:name=".ShareActivity" android:exported="true"
+            android:label="Awtrix NG"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
+        </activity>
+
+        <!-- Benachrichtigungen weiterleiten -->
+        <service android:name=".NotifyForwardService" android:exported="true"
+            android:label="Awtrix NG App"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+
+        <!-- Zeitpläne -->
+        <receiver android:name=".ScheduleReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            </intent-filter>
+        </receiver>
+"""
+idx = m.rfind("</application>")
+m = m[:idx] + components + "    " + m[idx:]
+
+open(path, "w", encoding="utf-8").write(m)
+print(m)
