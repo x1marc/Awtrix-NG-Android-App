@@ -86,6 +86,20 @@ Unter [**Releases**](../../releases/latest) die `app-release.apk` laden, auf dem
 > ältere, anders signierte Version drauf hast, **einmalig deinstallieren** und neu installieren –
 > danach laufen Updates automatisch.
 
+### „Die App wurde zum Schutz deines Geräts blockiert" (Google Play Protect)
+Die App kommt nicht aus dem Play Store und darf für die **Weiterleitung von
+Benachrichtigungen** auf Benachrichtigungen zugreifen. Play Protect blockiert solche Apps
+deshalb teilweise, auch bei Updates über Obtainium. So klappt die Installation trotzdem:
+
+1. Erscheint beim Blockieren **„Weitere Details"**, dort **„Trotzdem installieren"** wählen.
+2. Gibt es die Option nicht: **Play Store** öffnen → oben rechts auf das **Profilbild** →
+   **Play Protect** → **Zahnrad** → **„Apps mit Play Protect scannen"** ausschalten.
+3. App installieren bzw. das Update einspielen.
+4. **„Apps mit Play Protect scannen" sofort wieder einschalten.**
+
+Der Quellcode liegt komplett offen in diesem Repo. Die App spricht nur mit deinen Uhren
+im lokalen Netz und mit GitHub bzw. LaMetric (Icons, Firmware).
+
 ---
 
 ## 🚀 Benutzen
