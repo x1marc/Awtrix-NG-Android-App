@@ -62,8 +62,10 @@ jobs:
         run: |
           G=android/app/build.gradle.kts
           sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 26/' "$G"
-          printf '\ndependencies {\n    implementation("androidx.health.connect:connect-client:1.1.0")\n}\n' >> "$G"
-          grep -n "minSdk\|connect-client" "$G"
+          printf '\ndependencies {\n    implementation("androidx.health.connect:connect-client:1.1.0")\n    implementation("androidx.core:core:1.13.1")\n}\n' >> "$G"
+          # Kein R8-Verkleinern: Health Connect & Co. nutzen Reflection; der Kotlin-/Java-Teil ist klein.
+          printf '\nandroid {\n    buildTypes {\n        getByName("release") {\n            isMinifyEnabled = false\n            isShrinkResources = false\n        }\n    }\n}\n' >> "$G"
+          tail -20 "$G"
 
       - name: Abhaengigkeiten holen
         run: flutter pub get

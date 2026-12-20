@@ -57,6 +57,9 @@ MQTT-Broker. Die App spricht direkt die lokale **HTTP-API** der Uhr (`/api/v1/�
   Zielbereich), Puls, Ruhepuls, Schritte, Kalorien, Gewicht, Blutdruck, SpO₂, Temperatur,
   Schlaf – frei auswählbar, jeder Wert als eigene App auf der Uhr, alle 5–60 min auch im
   Hintergrund (Werte gehen nur übers WLAN an die Uhr)
+- 🔄 **Updates in der App:** beim Start prüft die App auf eine neue Version, lädt sie auf
+  Wunsch herunter und öffnet den Installer (einmalig „Unbekannte Apps installieren“ erlauben);
+  manuell über **Hilfe → Nach Updates suchen**
 - ⏰ **Zeitpläne:** z. B. nachts dunkler, morgens Text – ausgeführt vom Handy, solange es im WLAN ist
 
 ### App selbst

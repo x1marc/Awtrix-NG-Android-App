@@ -10,7 +10,7 @@ import android.os.Bundle
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.BloodGlucoseRecord
@@ -80,14 +80,22 @@ object Health {
         val c = client(ctx) ?: return emptySet()
         return try {
             runBlocking { c.permissionController.getGrantedPermissions() }
-        } catch (_: Exception) { emptySet() }
+        } catch (_: Throwable) { emptySet() }
     }
 
-    fun requestIntent(ctx: Context, keys: List<String>): Intent {
+    /** Hintergrund-Lesen nur anfragen, wenn Health Connect es unterstützt –
+     *  eine unbekannte Berechtigung kann die ganze Anfrage scheitern lassen. */
+    fun bgAvailable(ctx: Context): Boolean = try {
+        val c = client(ctx)
+        c != null && c.features.getFeatureStatus(
+            HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND
+        ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+    } catch (_: Throwable) { false }
+
+    fun requestPerms(ctx: Context, keys: List<String>): Set<String> {
         val perms = keys.map { perm(it) }.toMutableSet()
-        perms.add(BG_PERM)
-        return PermissionController.createRequestPermissionResultContract()
-            .createIntent(ctx, perms)
+        if (bgAvailable(ctx)) perms.add(BG_PERM)
+        return perms
     }
 
     fun cfg(c: JSONObject): JSONObject = c.optJSONObject("health") ?: JSONObject()
@@ -193,7 +201,7 @@ object Health {
                     }
                 }
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null // keine Berechtigung, kein Datensatz, Hintergrund nicht erlaubt …
         }
     }

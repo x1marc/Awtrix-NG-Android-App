@@ -17,6 +17,7 @@ perms = [
     '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
     '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>',
     '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+    '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>',
 ] + [
     f'<uses-permission android:name="android.permission.health.{p}"/>'
     for p in (
@@ -108,6 +109,14 @@ components = """
             </intent-filter>
         </activity-alias>
         <receiver android:name=".HealthReceiver" android:exported="false"/>
+
+        <!-- In-App-Update: heruntergeladene APK an den Installer geben -->
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths"/>
+        </provider>
 
         <!-- Zeitpläne -->
         <receiver android:name=".ScheduleReceiver" android:exported="false">

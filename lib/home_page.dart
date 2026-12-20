@@ -9,6 +9,7 @@ import 'health_page.dart';
 import 'schedules_page.dart';
 
 import 'api.dart';
+import 'app_update.dart';
 import 'device_shell.dart';
 import 'l10n.dart';
 import 'native.dart';
@@ -32,7 +33,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _load();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await showLastCrash(context); // Absturz vom letzten Lauf melden
+      if (!mounted) return;
+      await checkForUpdate(context); // neues Release auf GitHub?
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) maybeShowSupportSheet(context);
       });
@@ -233,6 +237,13 @@ class _HomePageState extends State<HomePage> {
               showSupportSheet(context);
             },
             child: Text(tr('help_projects')),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              checkForUpdate(this.context, manual: true);
+            },
+            child: Text(tr('upd_check')),
           ),
           FilledButton(
               onPressed: () => Navigator.pop(context),

@@ -9,11 +9,15 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.autofill.AutofillManager
-import io.flutter.embedding.android.FlutterActivity
+import androidx.activity.result.ActivityResultLauncher
+import androidx.core.content.FileProvider
+import androidx.health.connect.client.PermissionController
+import io.flutter.embedding.android.FlutterFragmentActivity
+import java.io.File
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     // MIUI / HyperOS (Xiaomi/Redmi) legt über das Autofill-Framework einen
     // grauen Balken in die Eingabefelder. Unter Android 14 wird
     // importantForAutofill im onCreate teils ignoriert, darum setzen wir es
@@ -32,8 +36,34 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installCrashLogger()
         super.onCreate(savedInstanceState)
         killAutofill()
+    }
+
+    /** Unerwartete Abstürze in eine Datei schreiben; die App zeigt sie beim
+     *  nächsten Start an (zum Kopieren/Melden). */
+    private fun installCrashLogger() {
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        if (prev is CrashLogger) return
+        Thread.setDefaultUncaughtExceptionHandler(CrashLogger(applicationContext.filesDir, prev))
+    }
+
+    class CrashLogger(
+        private val dir: File,
+        private val prev: Thread.UncaughtExceptionHandler?,
+    ) : Thread.UncaughtExceptionHandler {
+        override fun uncaughtException(t: Thread, e: Throwable) {
+            try {
+                val sw = java.io.StringWriter()
+                e.printStackTrace(java.io.PrintWriter(sw))
+                File(dir, "last_crash.txt").writeText(
+                    "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), " +
+                        "${Build.MANUFACTURER} ${Build.MODEL}\nThread: ${t.name}\n\n$sw"
+                )
+            } catch (_: Throwable) {}
+            prev?.uncaughtException(t, e)
+        }
     }
 
     override fun onResume() {
@@ -48,10 +78,10 @@ class MainActivity : FlutterActivity() {
 
     private var healthResult: MethodChannel.Result? = null
 
-    @Deprecated("Activity-Result über startActivityForResult (FlutterActivity)")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 9101) {
+    // Offizieller Weg laut Doku: Activity-Result-API (braucht ComponentActivity,
+    // darum FlutterFragmentActivity). Muss vor onStart registriert werden.
+    private val healthLauncher: ActivityResultLauncher<Set<String>> =
+        registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
             val r = healthResult
             healthResult = null
             Awtrix.bg {
@@ -59,7 +89,6 @@ class MainActivity : FlutterActivity() {
                 runOnUiThread { r?.success(g) }
             }
         }
-    }
 
     private fun listenerEnabled(): Boolean {
         val s = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
@@ -128,9 +157,18 @@ class MainActivity : FlutterActivity() {
                             if (Health.status(this) != 0) {
                                 result.success(emptyList<String>())
                             } else {
-                                healthResult = result
-                                @Suppress("DEPRECATION")
-                                startActivityForResult(Health.requestIntent(this, keys), 9101)
+                                Awtrix.bg {
+                                    val perms = Health.requestPerms(this, keys)
+                                    runOnUiThread {
+                                        try {
+                                            healthResult = result
+                                            healthLauncher.launch(perms)
+                                        } catch (e: Throwable) {
+                                            healthResult = null
+                                            result.error("HC", e.toString(), null)
+                                        }
+                                    }
+                                }
                             }
                         }
                         "healthRead" -> Awtrix.bg {
@@ -175,10 +213,43 @@ class MainActivity : FlutterActivity() {
                             }
                             result.success(out)
                         }
+                        "lastCrash" -> {
+                            val f = File(filesDir, "last_crash.txt")
+                            val txt = if (f.exists()) f.readText() else null
+                            f.delete()
+                            result.success(txt)
+                        }
+                        "updateDir" -> {
+                            val d = File(cacheDir, "updates")
+                            d.mkdirs()
+                            d.listFiles()?.forEach { it.delete() } // alte Downloads weg
+                            result.success(d.absolutePath)
+                        }
+                        "canInstall" -> result.success(
+                            Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()
+                        )
+                        "openInstallSettings" -> {
+                            val i = if (Build.VERSION.SDK_INT >= 26)
+                                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    Uri.parse("package:$packageName"))
+                            else Intent(Settings.ACTION_SECURITY_SETTINGS)
+                            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            result.success(null)
+                        }
+                        "installApk" -> {
+                            val f = File(call.argument<String>("path") ?: "")
+                            val uri = FileProvider.getUriForFile(this, "$packageName.updates", f)
+                            startActivity(
+                                Intent(Intent.ACTION_VIEW)
+                                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                            result.success(null)
+                        }
                         else -> result.notImplemented()
                     }
-                } catch (e: Exception) {
-                    result.error("ERR", e.message, null)
+                } catch (e: Throwable) {
+                    result.error("ERR", e.toString(), null)
                 }
             }
     }
