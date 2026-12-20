@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'forward_page.dart';
+import 'health_page.dart';
 import 'l10n.dart';
 import 'native.dart';
 import 'schedules_page.dart';
@@ -89,6 +90,18 @@ class _ExtrasPageState extends State<ExtrasPage> {
                 context,
                 MaterialPageRoute(
                     builder: (_) => ForwardPage(devices: widget.devices)),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.monitor_heart_outlined),
+              title: Text(tr('hc_title')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => HealthPage(devices: widget.devices)),
               ),
             ),
           ),

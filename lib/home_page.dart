@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'all_clocks_page.dart';
 import 'extras_page.dart';
 import 'forward_page.dart';
+import 'health_page.dart';
 import 'schedules_page.dart';
 
 import 'api.dart';
@@ -331,6 +332,15 @@ class _HomePageState extends State<HomePage> {
                         MaterialPageRoute(
                             builder: (_) =>
                                 SchedulesPage(devices: _devices)),
+                      ),
+                    ),
+                    _QuickTile(
+                      icon: Icons.monitor_heart_outlined,
+                      label: tr('hc_short'),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => HealthPage(devices: _devices)),
                       ),
                     ),
                     _QuickTile(
@@ -681,11 +691,11 @@ class _QuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Card(
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
             child: Column(children: [
               GradientIcon(icon, size: 34),
               const SizedBox(height: 8),
@@ -693,7 +703,7 @@ class _QuickTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600)),
+                      fontSize: 11, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),

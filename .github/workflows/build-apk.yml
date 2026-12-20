@@ -58,6 +58,13 @@ jobs:
           cp -r android_overrides/res/. android/app/src/main/res/
           ls -la "$DIR"
 
+      - name: Gradle anpassen (Health Connect, minSdk 26)
+        run: |
+          G=android/app/build.gradle.kts
+          sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 26/' "$G"
+          printf '\ndependencies {\n    implementation("androidx.health.connect:connect-client:1.1.0")\n}\n' >> "$G"
+          grep -n "minSdk\|connect-client" "$G"
+
       - name: Abhaengigkeiten holen
         run: flutter pub get
 

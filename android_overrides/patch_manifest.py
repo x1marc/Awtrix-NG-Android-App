@@ -17,12 +17,21 @@ perms = [
     '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>',
     '<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>',
     '<uses-permission android:name="android.permission.USE_EXACT_ALARM"/>',
+] + [
+    f'<uses-permission android:name="android.permission.health.{p}"/>'
+    for p in (
+        "READ_BLOOD_GLUCOSE", "READ_HEART_RATE", "READ_RESTING_HEART_RATE",
+        "READ_STEPS", "READ_ACTIVE_CALORIES_BURNED", "READ_WEIGHT",
+        "READ_BLOOD_PRESSURE", "READ_OXYGEN_SATURATION", "READ_BODY_TEMPERATURE",
+        "READ_SLEEP", "READ_HEALTH_DATA_IN_BACKGROUND",
+    )
 ]
 add = "".join(f"    {p}\n" for p in perms if p.split('"')[1] not in m)
 
 queries = """    <queries>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <package android:name="com.google.android.apps.healthdata"/>
     </queries>
 """
 if "<queries>" in m:
@@ -30,7 +39,8 @@ if "<queries>" in m:
     m = m.replace(
         "<queries>",
         '<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
-        '\n        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>',
+        '\n        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>'
+        '\n        <package android:name="com.google.android.apps.healthdata"/>',
         1,
     )
     queries = ""
@@ -81,6 +91,23 @@ components = """
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
+
+        <!-- Health Connect: Erklärung + Hintergrund-Lauf -->
+        <activity android:name=".HealthRationaleActivity" android:exported="true"
+            android:label="Awtrix NG App">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+            </intent-filter>
+        </activity>
+        <activity-alias android:name="ViewPermissionUsageActivity" android:exported="true"
+            android:targetActivity=".HealthRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+        <receiver android:name=".HealthReceiver" android:exported="false"/>
 
         <!-- Zeitpläne -->
         <receiver android:name=".ScheduleReceiver" android:exported="false">

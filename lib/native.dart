@@ -29,6 +29,33 @@ class NativeBridge {
   static Future<void> requestPinWidget() => _call('requestPinWidget');
   static Future<void> refresh() => _call('refresh');
 
+  // --- Health Connect ---
+  /// {status: 0 ok | 1 fehlt/Update | 2 nicht unterstützt, granted: [...],
+  ///  perms: {key: permission}, bgPerm: ...}
+  static Future<Map<String, dynamic>> healthStatus() async {
+    final m = await _call<Map<dynamic, dynamic>>('healthStatus');
+    return m == null ? {'status': 2} : m.map((k, v) => MapEntry('$k', v));
+  }
+
+  static Future<List<String>> healthRequest(List<String> keys) async {
+    final l = await _call<List<dynamic>>('healthRequest', {'keys': keys});
+    return (l ?? const []).map((e) => '$e').toList();
+  }
+
+  /// Aktuelle Werte der gewählten Metriken: {key: {text, time}}.
+  static Future<Map<String, dynamic>> healthRead() async {
+    final s = await _call<String>('healthRead');
+    try {
+      final m = jsonDecode(s ?? '{}');
+      if (m is Map) return m.cast<String, dynamic>();
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<int> healthSendNow() async =>
+      (await _call<int>('healthSendNow')) ?? 0;
+  static Future<void> openHealthConnect() => _call('openHealthConnect');
+
   /// Installierte Apps mit Launcher-Eintrag: [{pkg, label}].
   static Future<List<Map<String, String>>> getApps() async {
     final l = await _call<List<dynamic>>('getApps');
@@ -78,6 +105,7 @@ Future<void> syncNativeConfig() async {
     ],
     'forward': extras['forward'] ?? {},
     'schedules': extras['schedules'] ?? [],
+    'health': extras['health'] ?? {},
   };
   final p = await SharedPreferences.getInstance();
   await p.setString('native_cfg', jsonEncode(cfg));

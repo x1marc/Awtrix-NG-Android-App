@@ -130,6 +130,7 @@ class ScheduleReceiver : BroadcastReceiver() {
                     }
                 }
                 Schedules.reschedule(ctx)
+                if (ids == null) Health.reschedule(ctx) // Neustart/Zeitänderung
             } finally {
                 pending.finish()
             }
