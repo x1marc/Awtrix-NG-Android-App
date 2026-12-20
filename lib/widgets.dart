@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'l10n.dart';
+import 'theme.dart';
 
 /// Vordefinierte Farben (RGB) für Text/Moodlight/LEDs.
 const Map<String, List<int>> kColors = {
@@ -124,10 +125,10 @@ class _PlainFieldState extends State<PlainField> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         border: Border.all(
-          color: focused ? const Color(0xFFFFC107) : cs.outline,
+          color: focused ? cs.primary : cs.outlineVariant,
           width: focused ? 2 : 1,
         ),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         children: [
@@ -285,18 +286,22 @@ class SectionCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(icon, size: 20, color: cs.primary),
-              const SizedBox(width: 8),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold)),
+              GradientIcon(icon, size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title,
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurface)),
+              ),
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             ...children,
           ],
         ),

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'home_page.dart';
 import 'l10n.dart';
+import 'theme.dart';
 
 /// Globales Theme (Hell/Dunkel/System), persistent.
 final ValueNotifier<ThemeMode> themeModeNotifier =
@@ -101,32 +102,6 @@ void main() async {
 class AwtrixApp extends StatelessWidget {
   const AwtrixApp({super.key});
 
-  ThemeData _theme(Brightness b) {
-    final dark = b == Brightness.dark;
-    final fieldBorder = dark ? Colors.white24 : Colors.black26;
-    OutlineInputBorder ob(Color c, [double w = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c, width: w),
-        );
-    return ThemeData(
-      useMaterial3: true,
-      brightness: b,
-      colorSchemeSeed: const Color(0xFFFFC107), // AWTRIX-Gelb
-      // WICHTIG: filled:false. Eine GEFÜLLTE Dekoration zeigt auf MIUI/HyperOS
-      // das Material-3-Grau (auch bei gesetzter Füllfarbe). Nur Umrandung,
-      // keine Füllung -> kein Grau. (Bewährter Fix aus Build #4.)
-      inputDecorationTheme: InputDecorationTheme(
-        filled: false,
-        isDense: true,
-        border: ob(fieldBorder),
-        enabledBorder: ob(fieldBorder),
-        focusedBorder: ob(const Color(0xFFFFC107), 2),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ThemeMode>(
@@ -139,8 +114,8 @@ class AwtrixApp extends StatelessWidget {
               title: 'Awtrix NG App',
               debugShowCheckedModeBanner: false,
               themeMode: mode,
-              theme: _theme(Brightness.light),
-              darkTheme: _theme(Brightness.dark),
+              theme: buildAppTheme(Brightness.light),
+              darkTheme: buildAppTheme(Brightness.dark),
               locale: locale,
               supportedLocales: kSupportedLocales,
               localizationsDelegates: const [

@@ -5,6 +5,7 @@ import 'device_shell.dart';
 import 'l10n.dart';
 import 'main.dart' show LanguageButton, ThemeToggleButton;
 import 'support.dart';
+import 'theme.dart';
 import 'version.dart';
 
 class HomePage extends StatefulWidget {
@@ -233,7 +234,15 @@ class _HomePageState extends State<HomePage> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Awtrix NG App'),
+        title: ShaderMask(
+          shaderCallback: (r) => AppColors.gradient.createShader(r),
+          child: const Text('Awtrix NG',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  letterSpacing: -0.5)),
+        ),
         actions: [
           IconButton(
             tooltip: tr('help'),
@@ -258,10 +267,11 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.watch, size: 72, color: cs.primary),
+                    const GradientIcon(Icons.watch, size: 88),
                     const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     Text(tr('no_clock_title'),
-                        style: const TextStyle(fontSize: 18)),
+                        style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 6),
                     Text(
                       tr('no_clock_hint'),
@@ -275,47 +285,25 @@ class _HomePageState extends State<HomePage> {
               ),
             )
           : ListView(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
               children: [
+                _Hero(count: _devices.length),
                 for (var i = 0; i < _devices.length; i++)
-                  Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundColor: cs.primaryContainer,
-                        child: Icon(Icons.watch, color: cs.onPrimaryContainer),
-                      ),
-                      title: Text(_devices[i].name,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(
-                          '${_devices[i].host}${_devices[i].port == 80 ? '' : ':${_devices[i].port}'}'),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) =>
-                                DeviceShell(device: _devices[i])),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit_outlined),
-                            tooltip: tr('edit_login'),
-                            onPressed: () =>
-                                _deviceDialog(existing: _devices[i]),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: tr('remove'),
-                            onPressed: () async {
-                              _devices.removeAt(i);
-                              await _persist();
-                              setState(() {});
-                            },
-                          ),
-                        ],
-                      ),
+                  _DeviceCard(
+                    device: _devices[i],
+                    onOpen: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => DeviceShell(device: _devices[i])),
                     ),
+                    onEdit: () => _deviceDialog(existing: _devices[i]),
+                    onDelete: () async {
+                      _devices.removeAt(i);
+                      await _persist();
+                      setState(() {});
+                    },
                   ),
+                const SizedBox(height: 6),
                 const BmcCard(),
                 Padding(
                   padding: const EdgeInsets.only(top: 6, bottom: 14),
@@ -347,6 +335,157 @@ class _HomePageState extends State<HomePage> {
             label: Text(_scanning ? tr('searching') : tr('find_clock')),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Verlaufs-Kopfbereich der Startseite.
+class _Hero extends StatelessWidget {
+  final int count;
+  const _Hero({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      decoration: BoxDecoration(
+        gradient: AppColors.gradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.violet.withValues(alpha: 0.30),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$count',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 40,
+                      height: 1,
+                      fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  tr('hero_clocks'),
+                  style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.grid_view_rounded,
+                color: Colors.white, size: 34),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Karte für eine Uhr in der Liste.
+class _DeviceCard extends StatelessWidget {
+  final AwtrixDevice device;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  const _DeviceCard({
+    required this.device,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final host =
+        '${device.host}${device.port == 80 ? '' : ':${device.port}'}';
+    return Card(
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+          child: Row(
+            children: [
+              const GradientIcon(Icons.watch, size: 46),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(device.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 3),
+                    Row(children: [
+                      Icon(Icons.lan_outlined,
+                          size: 14, color: cs.onSurfaceVariant),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(host,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: cs.onSurfaceVariant, fontSize: 13)),
+                      ),
+                      if (device.user != null) ...[
+                        const SizedBox(width: 8),
+                        Icon(Icons.lock_outline,
+                            size: 14, color: cs.onSurfaceVariant),
+                      ],
+                    ]),
+                  ],
+                ),
+              ),
+              PopupMenuButton<int>(
+                icon: Icon(Icons.more_vert, color: cs.onSurfaceVariant),
+                onSelected: (v) => v == 0 ? onEdit() : onDelete(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 0,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.edit_outlined),
+                      title: Text(tr('edit_login')),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 1,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline, color: cs.error),
+                      title: Text(tr('remove'),
+                          style: TextStyle(color: cs.error)),
+                    ),
+                  ),
+                ],
+              ),
+              Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+              const SizedBox(width: 6),
+            ],
+          ),
+        ),
       ),
     );
   }

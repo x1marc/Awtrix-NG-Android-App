@@ -49,11 +49,11 @@ class _DeviceShellState extends State<DeviceShell> {
         tr('nav_system'),
       ];
   static const _icons = [
-    Icons.tune,
-    Icons.apps,
-    Icons.image,
-    Icons.settings,
-    Icons.dns,
+    Icons.tune_rounded,
+    Icons.apps_rounded,
+    Icons.image_outlined,
+    Icons.settings_outlined,
+    Icons.dns_outlined,
   ];
 
   @override
@@ -63,7 +63,26 @@ class _DeviceShellState extends State<DeviceShell> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.device.name}  ·  ${_labels[_i]}'),
+        titleSpacing: 4,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(widget.device.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                    color: Theme.of(context).colorScheme.primary)),
+            Text(_labels[_i],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 21, fontWeight: FontWeight.w800)),
+          ],
+        ),
         actions: const [BmcButton(), LanguageButton(), ThemeToggleButton()],
       ),
       body: wide
@@ -88,7 +107,14 @@ class _DeviceShellState extends State<DeviceShell> {
           : content,
       bottomNavigationBar: wide
           ? null
-          : NavigationBar(
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant),
+                ),
+              ),
+              child: NavigationBar(
               selectedIndex: _i,
               onDestinationSelected: _select,
               labelBehavior:
@@ -97,6 +123,7 @@ class _DeviceShellState extends State<DeviceShell> {
                 for (var k = 0; k < _labels.length; k++)
                   NavigationDestination(icon: Icon(_icons[k]), label: _labels[k]),
               ],
+              ),
             ),
     );
   }
